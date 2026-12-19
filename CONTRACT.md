@@ -1,6 +1,6 @@
 # Shared contract (all modules must follow exactly)
 
-Stack: Node 22, TypeScript (ESM, "type":"module"), kafkajs 2.2.4, fastify 5, pg, pino, zod 3. Single root package.json (already present). Import paths inside a package use relative imports with `.js` suffix. Services import common via relative path `../../../packages/common/src/index.js`.
+Stack: Node 22 (Docker image; package.json `engines` allows >=20), TypeScript (ESM, "type":"module"), kafkajs 2.2.4, fastify 5, pg, pino, zod 3. Single root package.json (already present). Import paths inside a package use relative imports with `.js` suffix. Services import common via relative path `../../../packages/common/src/index.js`.
 Root tsconfig.json: target ES2022, module NodeNext, moduleResolution NodeNext, strict, skipLibCheck.
 
 ## Env vars

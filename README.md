@@ -446,7 +446,7 @@ PG_TEST_URL_BASE=postgres://app:app@localhost:5432 npm run test:integration
 
 `PG_TEST_URL_BASE`가 없으면 건너뜁니다. 지정한 서버에 `orders`, `inventory`, `payments`, `notifications` 데이터베이스가 있어야 합니다.
 
-> **경고:** 통합 테스트는 이 데이터베이스들의 테이블을 **지우고 다시 만듭니다.** 실제 데이터가 있는 DB가 아니라 테스트 전용 서버나 DB에서 실행하세요.
+> **경고:** 통합 테스트는 이 데이터베이스들의 테이블을 **지우고 다시 만듭니다.** 실제 데이터가 있는 DB가 아니라 테스트 전용 서버나 DB에서 실행하세요. Compose의 PostgreSQL에 대고 돌리면 테스트용 상품(`H-A`, `T-A`, `T-B`, `T-LAST`, `T-PRICEY`)이 카탈로그에 남으니, 끝난 뒤 `docker compose down -v`로 초기화하세요.
 
 **라이브 E2E**
 
@@ -603,9 +603,10 @@ curl -X POST http://localhost:8080/api/orders \
 | 라이브 E2E | 실제 서비스 프로세스 5개가 Kafka 와이어 프로토콜로 dev-kafka와 통신하고 실제 PostgreSQL에 저장 (`npm run test:e2e`) | 45/45 통과 |
 | 대시보드 | 실제 데이터를 띄운 상태로 헤드리스 Chromium에서 데스크톱·모바일 폭 확인(위 스크린샷), 콘솔 오류 없음 | 확인 |
 | Compose 설정 | `docker compose config` | 유효 |
-| **미검증** | 실제 Apache Kafka 브로커로 돌린 전체 실행, Docker 이미지 빌드와 `docker compose up` | 작성 환경에서 이미지 저장소 접근이 막혀 확인하지 못함 |
+| Docker 실행 (2026-12-19, macOS) | `docker compose up --build`: kafka, postgres, kafka-ui, 서비스 4개, gateway 모두 `healthy`. 아래 점검표의 대시보드 시나리오 7개, 결제 서비스를 멈췄다 켠 늦은 결제 환불, 중복 메시지, DLT 재처리, 동시 주문 105건(재고 초과 판매 없음) | 확인 |
+| 실제 Kafka 라이브 E2E (같은 날) | Compose의 Apache Kafka 3.9.1에 붙여 `E2E_KAFKA=… npm run test:e2e` | 45/45 통과 |
 
-라이브 E2E는 실제 서비스 코드와 kafkajs, 실제 TCP 통신을 그대로 쓰지만 브로커는 테스트 더블입니다. 그래서 실제 Kafka에서만 드러나는 동작(리밸런싱 타이밍, 최신 프로토콜 버전, 복제, 압축 등)은 아래 방법으로 한 번 직접 확인하는 것을 권합니다.
+라이브 E2E(dev-kafka)는 실제 서비스 코드와 kafkajs, 실제 TCP 통신을 그대로 쓰지만 브로커는 테스트 더블입니다. 2026-12-19에 실제 Apache Kafka 3.9.1로도 같은 45개가 통과했습니다. 복제, 압축처럼 단일 브로커 구성에서 드러나지 않는 동작은 여전히 확인하지 않았습니다.
 
 ### 직접 확인하는 방법
 
@@ -621,7 +622,7 @@ Docker와 Node.js 22가 있는 환경에서 다음 순서로 확인합니다.
   - `FLAKY` → 재시도 뒤 확정 (결제 내역 탭에서 시도 3회)
   - `POISON` → DLT 탭에 격리, 약 30초 뒤 취소
   - 확정된 주문을 상세 화면에서 취소 → 환불, 재고 반환
-- [ ] **kafka-ui**: http://localhost:8081 에서 `order.events`, `inventory.*`, `payment.*`, `*.DLT` 토픽과 컨슈머 그룹 4개 확인
+- [ ] **kafka-ui**: http://localhost:8081 에서 `order.events`, `inventory.*`, `payment.*`, `*.DLT` 토픽과 서비스 컨슈머 그룹 4개 확인 (gateway는 시작할 때마다 `gateway-monitor-*`, `gateway-monitor-dlt-*` 그룹을 새로 만들므로 그 수만큼 더 보입니다)
 - [ ] **실제 브로커로 라이브 E2E 45개 실행**: E2E 서비스가 Compose 서비스와 같은 컨슈머 그룹 이름을 쓰므로, 앱 컨테이너를 먼저 멈추고 Kafka와 PostgreSQL만 남긴 채 실행합니다. `E2E_KAFKA`를 주면 dev-kafka를 띄우지 않고 그 브로커에 붙습니다. DB는 `kos_e2e_*`를 따로 만들어 쓰므로 Compose 데이터는 건드리지 않습니다.
 
   ```bash
