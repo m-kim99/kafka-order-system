@@ -1,0 +1,48 @@
+{
+  "name": "kafka-order-system",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "web"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs && npm run build -w web",
+    "build:services": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run --project unit",
+    "test:integration": "vitest run --project integration",
+    "dev:order": "tsx watch services/order-service/src/main.ts",
+    "dev:inventory": "tsx watch services/inventory-service/src/main.ts",
+    "dev:payment": "tsx watch services/payment-service/src/main.ts",
+    "dev:notification": "tsx watch services/notification-service/src/main.ts",
+    "dev:gateway": "tsx watch services/gateway/src/main.ts",
+    "dev:web": "npm run dev -w web",
+    "lint": "tsc --noEmit -p tsconfig.json",
+    "dev:kafka": "tsx tools/dev-kafka/src/main.ts",
+    "test:broker": "node --import tsx --test tools/dev-kafka/test/broker.test.ts",
+    "test:e2e": "tsx tests/e2e/run.ts",
+    "test:all": "npm run typecheck && npm test && npm run test:broker"
+  },
+  "dependencies": {
+    "@fastify/cors": "^11.4.3",
+    "@fastify/static": "^8.3.0",
+    "fastify": "^5.12.10",
+    "kafkajs": "^2.2.4",
+    "pg": "^8.23.1",
+    "pino": "^10.4.0",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/pg": "^8.23.1",
+    "esbuild": "^0.28.2",
+    "pino-pretty": "^13.2.0",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.7"
+  }
+}
